@@ -1,0 +1,7 @@
+peers              list peers and whether they are live
+stats              per-channel stats (seq, ACK, RTO, last_rtt_ms)
+ping 2             PING peer 2 and print the RTT
+gm hello           group chat to everyone
+dm 2 hi            direct message to peer 2
+verbose on|off     toggle verbose mode at runtime
+quit
