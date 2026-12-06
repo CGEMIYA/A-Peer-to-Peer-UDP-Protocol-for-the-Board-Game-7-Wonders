@@ -32,3 +32,19 @@ Play with `<index> <B|W|D>` (e.g. `2 b`), then Enter to confirm.
 After every turn a "what happened" report lists each player's action, all trades and coin changes;
 after every Age a military results table is printed.
 Tip: use `--log-file` so verbose protocol logging does not mix into the game screen.
+
+## 👥 Team & Task Breakdown
+
+| Task / Feature | Member 1 | Member 2 | Member 3 | Member 4 |
+| :--- | :---: | :---: | :---: | :---: |
+| UDP socket handling, message framing, and per-peer channel management | | | | |
+| Lobby Phase: presence gossip, roster convergence, session formation | | | | |
+| Randomness Ceremony & Ring/Wonder/Guild derivation (commit-reveal) | | | | |
+| Draft Turn engine (commit-reveal, hand pass, all Ages and turns) | | | | |
+| Resource Trading logic | | | | |
+| Military Resolution & End-of-Game scoring consensus | | | | |
+| Peer disconnection consensus & error handling | | | | |
+| Message serialisation/deserialisation (all message types) | | | | |
+| Verbose mode (message logging, toggle on/off) | | | | |
+| Testing & interoperability | | | | |
+| README / documentation / AI disclosure | | | | |
