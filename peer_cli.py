@@ -1,23 +1,26 @@
 #!/usr/bin/env python3
 """Run one 7WD peer: lobby -> HELLO barrier -> seed ceremony / deal -> small REPL.
 
-    python peer_cli.py --room cs-netwk-w3 --name Alice --verbose
-    python peer_cli.py --room cs-netwk-w3 --name Bob --verbose --loss 0.2   # demo retransmits
+    python peer_cli.py --room test --name Alice --verbose --logfile alice.log
+    python peer_cli.py --room test --name Bob --verbose --loss 0.2 --logfile bob.log   # demo retransmits
 
 REPL commands: peers | stats | ring | hand | log | ping <peer_id> | verbose on|off | gm <text> | dm <peer_id> <text>
                | sleep <sec> | quit
-(the draft turns themselves are Member 3's engine, not wired in here yet.)
+After setup the game starts by itself (3 Ages, scoring, winner); --auto lets the computer play.
 """
 import argparse
 import sys
 import time
 
+from consensus import ConsensusManager
+from draft import auto_chooser, prompt_chooser
+from game_flow import is_ready_message, play_game, ready
 from game_session import GameSession
 from lobby import Lobby
 from logger import VerboseLog
 from mesh import Mesh
 from netutil import guess_local_ip, make_game_socket
-from protocol import LOBBY_PORT, MIN_PLAYERS, MsgType
+from protocol import LOBBY_PORT, MIN_PLAYERS, T_TURN_TIMEOUT, MsgType
 
 
 def main():
@@ -31,10 +34,19 @@ def main():
     ap.add_argument("--verbose", "-v", action="store_true", help="print every sent/received message")
     ap.add_argument("--ping-interval", type=float, default=10.0,
                     help="seconds between periodic PING rounds (0 = off)")
+    ap.add_argument("--log-file", help="write all network/event logging to this file instead of "
+                    "the terminal (so the game prompt stays readable; view it with `tail -f`)")
+    ap.add_argument("--auto", action="store_true",
+                    help="computer plays my cards (default: I choose at the prompt)")
+    ap.add_argument("--turn-timeout", type=float, default=None,
+                    help="seconds to wait for others each turn (default 60 with prompts, %g with --auto)"
+                    % T_TURN_TIMEOUT)
+    ap.add_argument("--no-play", action="store_true", help="stop after setup (no draft)")
     ap.add_argument("--loss", type=float, default=0.0, help="simulated outgoing packet loss 0..1")
     args = ap.parse_args()
 
-    log = VerboseLog(args.verbose, args.name)
+    log = VerboseLog(args.verbose, args.name,
+                     open(args.log_file, "a") if args.log_file else None)
     sock = make_game_socket("0.0.0.0", args.port)
     host = args.host or guess_local_ip()
     port = sock.getsockname()[1]
@@ -55,7 +67,9 @@ def main():
     names = {p: i.display_name for p, i in manifest.peers.items()}
 
     def show_chat(sender, mtype, payload):
-        if mtype in (MsgType.GROUP_MESSAGE, MsgType.DIRECT_MESSAGE):
+        if mtype == MsgType.GROUP_MESSAGE and is_ready_message(payload):
+            print("  %s is ready" % names.get(sender, "P%d" % sender))
+        elif mtype in (MsgType.GROUP_MESSAGE, MsgType.DIRECT_MESSAGE):
             kind = "DM" if mtype == MsgType.DIRECT_MESSAGE else "GM"
             print("[chat/%s] P%d (%s): %s" % (kind, sender, names.get(sender), payload["text"]))
     mesh.on_any(show_chat)
@@ -79,12 +93,31 @@ def main():
     print("  seat %d, wonder %s (side %s), %d coins, Age I hand: %s" % (
         me.seat, me.wonder_name, me.wonder_side, me.coins, [c.name for c in me.hand]))
 
+    consensus = ConsensusManager(manifest.my_peer_id, list(session.setup.ring), mesh)
+    consensus.attach(mesh)
+    consensus.set_ring({pid: seat for seat, pid in enumerate(session.setup.ring)})
+
+    if not args.no_play:
+        if not args.auto:
+            try:
+                input("\nPress Enter when you are ready to start (the game begins when everyone is ready)... ")
+            except EOFError:
+                pass
+        if not ready(mesh, names):
+            log.event("not enough players left -> session aborts")
+            mesh.close()
+            return 1
+        timers = {"turn": args.turn_timeout or (T_TURN_TIMEOUT if args.auto else 60.0)}
+        play_game(session, consensus, auto_chooser if args.auto else prompt_chooser,
+                  timers, names)
+
     try:
         for line in sys.stdin:
             parts = line.strip().split(" ", 2)
             cmd = parts[0].lower() if parts and parts[0] else ""
             match cmd:
                 case "quit":
+                    consensus.quit_game()
                     break
                 case "peers":
                     for p, i in manifest.peers.items():
