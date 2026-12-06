@@ -17,3 +17,18 @@ gm hello           group chat to everyone
 dm 2 hi            direct message to peer 2 (Any peer can be direct message)
 verbose on|off     toggle verbose mode at runtime
 quit               quit the session
+
+
+## Terminal UI (ui.py)
+At your turn the prompt now shows your board, both neighbours, the trade market, the war
+comparison and, for every card, what it does and exactly how it would be paid for
+(own production / chain / AUTO-TRADE with seller, price and total).
+
+    python peer_cli.py --room <room> --name <name> [--verbose] [--log-file x.log]
+
+Extra commands at the `choose>` prompt (info only, nothing is sent on the network):
+`me`, `left`, `right`, `table`, `market`, `war`, `score`, `wonder`, `discards`, `hand`, `help`.
+Play with `<index> <B|W|D>` (e.g. `2 b`), then Enter to confirm.
+After every turn a "what happened" report lists each player's action, all trades and coin changes;
+after every Age a military results table is printed.
+Tip: use `--log-file` so verbose protocol logging does not mix into the game screen.

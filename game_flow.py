@@ -11,6 +11,7 @@ from military import (AgeEndCollector, apply_military_results, build_age_end,
 from player_state import players_by_seat
 from protocol import MIN_PLAYERS, T_SCORE_TIMEOUT, MsgType
 from scoring import CATEGORIES, ScoreCollector, build_game_end, compute_all_scores
+import ui
 
 
 READY_TEXT = "READY"     # sent as a GROUP_MESSAGE: no new message type, so the RFC catalog is unchanged
@@ -45,7 +46,7 @@ def _live_seats(setup, dead):
     return [s for s in range(setup.k) if s not in dead]
 
 
-def end_of_age(engine, age, out=print):
+def end_of_age(engine, age, out=print, names=None):
     #AGE_END exchange, then resolve and apply this Age's war tokens
     session, setup, mesh = engine.session, engine.setup, engine.mesh
     by_seat = players_by_seat(session.players)
@@ -79,6 +80,9 @@ def end_of_age(engine, age, out=print):
     if r:
         out("Age %d military: %d shield(s); %+d vs left, %+d vs right (total war tokens %+d)"
             % (age, r["shields"], r["vs_left"], r["vs_right"], engine.me.military_vp))
+    ctx = ui.Ctx(setup, session.players, engine.me, names or engine.names, age,
+                 dead=engine.dead_seats())
+    ui.military_table(results, ctx, age, out)
 
 
 def final_scoring(engine, consensus=None, names=None, out=print):
@@ -139,13 +143,17 @@ def print_scoreboard(setup, scores, coins, end, names, agreed, out=print):
                                             scores[w]["total"]))
 
 
-def play_game(session, consensus=None, chooser=None, timers=None, names=None, out=print):
+def play_game(session, consensus=None, chooser=None, timers=None, names=None, out=print,
+              show_turns=False):
     # Play three Ages and the final scoring. Returns the GAME_END dict if all peers agree, else None.
     engine = DraftEngine(session, chooser or auto_chooser, consensus, timers)
+    engine.names = names or {}
+    if show_turns:                                  # per-turn "what happened" report (UI only)
+        engine.reporter = ui.TurnReporter(engine.names, out)
     for age in (1, 2, 3):
         out("\n=== AGE %d ===" % age)
         if not engine.play_age(age):
             out("Session aborted (fewer than 3 live players).")
             return None
-        end_of_age(engine, age, out)
+        end_of_age(engine, age, out, names)
     return final_scoring(engine, consensus, names, out)

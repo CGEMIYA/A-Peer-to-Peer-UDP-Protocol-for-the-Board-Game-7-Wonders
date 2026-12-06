@@ -219,6 +219,11 @@ class TurnView:
     me: object            # my PlayerState
     hand: list            # list[Card]
     options: dict         # evaluate_hand() output
+    setup: object = None          # extra context for the terminal UI (ui.py)
+    players: dict = None
+    dead: tuple = ()
+    names: dict = None
+    discard_pile: list = None
 
 
 def _card_value(card):
@@ -262,7 +267,15 @@ def auto_chooser(view):
 
 
 def prompt_chooser(view):
-    # Terminal chooser: type <hand index> <B|W|D>
+    # Terminal chooser (full board / trading / war screens live in ui.py)
+    if view.setup is not None:
+        import ui
+        return ui.prompt_turn(view)
+    return _basic_prompt(view)
+
+
+def _basic_prompt(view):
+    # Minimal fallback: type <hand index> <B|W|D>
     print("\nAge %d turn %d - %d coins" % (view.age, view.turn, view.me.coins))
     for i, c in enumerate(view.hand):
         o = view.options[c.name]
@@ -302,6 +315,8 @@ class DraftEngine:
         self.free_used = set()               # {(peer_id, age)} Olympia free builds used
         self.discard_pile = []               # Cards discarded so far (public via CARD_REVEAL)
         self.aborted = False
+        self.names = {}                      # peer_id -> display name (set by play_game, UI only)
+        self.reporter = None                 # optional ui.TurnReporter (UI only)
         self.history = []                    # (age, turn, action) of my own moves
         self._ann = {}                       # (age, turn) -> {sender: ACTION_ANNOUNCE payload}
         self._ann_cv = threading.Condition()
@@ -382,7 +397,9 @@ class DraftEngine:
             with self.state_lock:
                 left, right = neighbors_of(self.setup, self.players, me.seat, self.dead_seats())
                 view = TurnView(age, turn, me, list(me.hand),
-                                evaluate_hand(me, me.hand, age, left, right, self.free_used))
+                                evaluate_hand(me, me.hand, age, left, right, self.free_used),
+                                self.setup, self.players, tuple(self.dead_seats()),
+                                self.names, list(self.discard_pile))
             card_name, action = self._choose(view)
             nonce = secrets.token_hex(16)
             mesh.broadcast(MsgType.CARD_COMMIT, {
@@ -429,6 +446,13 @@ class DraftEngine:
             card_ids = {p: r[0] for p, r in reveals.items()}
             if card_name is not None:
                 card_ids[self.me_id] = card_name
+            pre = None
+            if self.reporter is not None:
+                try:
+                    pre = self.reporter.before(self.setup, self.players, self.dead_seats(),
+                                               age, turn, actions, self.me_id)
+                except Exception:
+                    traceback.print_exc()
             problems, discarded = resolve_turn(
                 self.setup, self.players, self.dead_seats(), age, turn, actions,
                 self.free_used, card_ids)
@@ -436,6 +460,12 @@ class DraftEngine:
                 self._remove_from_hand(card_name)
             self.discard_pile.extend(discarded)
             self.desk.state_advanced(idx)
+        if pre is not None:
+            try:
+                self.reporter.after(pre, self.setup, self.players, self.dead_seats(),
+                                    age, turn, self.me_id, problems)
+            except Exception:
+                traceback.print_exc()
         for peer, detail in problems:
             self._report("MALFORMED_MESSAGE", peer, "age %d turn %d: %s" % (age, turn, detail))
         if payload is not None:

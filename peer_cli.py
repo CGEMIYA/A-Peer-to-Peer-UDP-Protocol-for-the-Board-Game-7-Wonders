@@ -19,6 +19,7 @@ from game_session import GameSession
 from lobby import Lobby
 from logger import VerboseLog
 from mesh import Mesh
+import ui
 from netutil import guess_local_ip, make_game_socket
 from protocol import LOBBY_PORT, MIN_PLAYERS, T_TURN_TIMEOUT, MsgType
 
@@ -109,7 +110,7 @@ def main():
             return 1
         timers = {"turn": args.turn_timeout or (T_TURN_TIMEOUT if args.auto else 60.0)}
         play_game(session, consensus, auto_chooser if args.auto else prompt_chooser,
-                  timers, names)
+                  timers, names, show_turns=True)
 
     try:
         for line in sys.stdin:
@@ -139,6 +140,14 @@ def main():
                             seat, pid, names.get(pid), w.name, w.side))
                 case "hand":
                     print("  ", [c.name for c in me.hand])
+                case "board" | "me":
+                    ui.show_board(ui.Ctx(session.setup, session.players, me, names), print)
+                case "table":
+                    ui.show_standings(ui.Ctx(session.setup, session.players, me, names), print)
+                case "score":
+                    ui.show_score(ui.Ctx(session.setup, session.players, me, names, age=3), print)
+                case "market":
+                    ui.show_market(ui.Ctx(session.setup, session.players, me, names), print)
                 case "log":
                     for e in session.public_log.entries():
                         print("  ", e)
@@ -154,7 +163,7 @@ def main():
                 case "":
                     pass
                 case _:
-                    print("commands: peers | stats | ring | hand | log | ping <id> | verbose on|off | gm <text> | dm <id> <text> | quit")
+                    print("commands: peers | stats | ring | hand | board | table | score | market | log | ping <id> | verbose on|off | gm <text> | dm <id> <text> | quit")
     except KeyboardInterrupt:
         pass
     time.sleep(0.3)
