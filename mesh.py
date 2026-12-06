@@ -1,23 +1,4 @@
 """Full-mesh peer layer (RFC Section 4): ONE UDP game socket, one Channel per peer.
-
-API for the other members
--------------------------
-    mesh = Mesh(manifest, sock, log, on_channel_failed=cb, on_malformed=cb)
-    mesh.start()
-    live, dropped = mesh.establish()            # HELLO / HELLO_ACK barrier (7.5)
-
-    mesh.send(peer_id, MsgType.X, {...})        # directed
-    mesh.broadcast(MsgType.X, {...})            # N-1 unicast sends to live peers
-    mesh.on(MsgType.X, handler)                 # handler(sender_id, msg_type, payload)
-    mesh.on_any(handler)                        # same, every message type
-    got, missing = mesh.wait_all(MsgType.X, peers, timeout, match=lambda p: ...)
-    mesh.live_peers(); mesh.drop_peer(pid)      # drop_peer = mark DISCONNECTED
-    mesh.ping(pid); mesh.measure_rtt(); mesh.ping_and_wait(pid, timeout)   # PING/PONG (Sec. 10)
-
-Handlers run on ONE dispatcher thread, in per-channel order, so they may call
-send()/broadcast() freely but should not block for long.
-Reliable types go through the ARQ Channel; unreliable ones (PING, PONG,
-DISCONNECT, LOBBY_*) are sent once with seq = 0 (see protocol.UNRELIABLE_TYPES).
 """
 import queue
 import random
@@ -38,14 +19,14 @@ class Mesh:
         self.my_id = manifest.my_peer_id
         self.sock = sock
         self.log = log
-        self.loss = loss                      # simulated outgoing loss (demo/testing)
+        self.loss = loss                    
         self._on_channel_failed = on_channel_failed
         self._on_malformed = on_malformed
         self._dropped = set()
         self._handlers = {}
         self._any_handlers = []
         self._inbox = queue.Queue()
-        self._history = []                    # (sender, msg_type, payload) for wait_all
+        self._history = []                    
         self._cond = threading.Condition()
         self._running = threading.Event()
         self._threads = []
@@ -53,8 +34,8 @@ class Mesh:
         self._ping_lock = threading.Lock()
         self._ping_sent = {}                  # (peer_id, sent_at_ms) -> monotonic send time
         self._last_ping_ms = 0
-        self.rtt = {}                         # peer_id -> last measured RTT (seconds)
-        self._pong_event = threading.Event()  # set on every PONG, used by measure_rtt
+        self.rtt = {}                         
+        self._pong_event = threading.Event()  
         self.channels = {}
         self._addr_peer = {}
         for pid, info in manifest.peers.items():
@@ -116,7 +97,7 @@ class Mesh:
         if is_reliable(msg_type):
             return ch.send(msg_type, payload)
         pkt = Packet(int(msg_type), self.manifest.session_id, self.my_id, payload)
-        encode(pkt)                                    # size check
+        encode(pkt)                                
         self._transmit(pkt, ch.addr)
         return True
 
@@ -244,10 +225,10 @@ class Mesh:
         with self._ping_lock:
             t0 = self._ping_sent.pop((sender, echo), None)
         if t0 is None:
-            return                                  # unsolicited / stale PONG: ignore
+            return                              
         rtt = time.monotonic() - t0
         self.rtt[sender] = rtt
-        self.channels[sender].add_rtt_sample(rtt)   # Section 10: seed RTO from measured RTT
+        self.channels[sender].add_rtt_sample(rtt)   
         self._pong_event.set()
 
     def ping(self, peer_id):
@@ -256,13 +237,12 @@ class Mesh:
             return False
         with self._ping_lock:
             now = time.monotonic()
-            # wire value is a millisecond counter, forced strictly increasing so two PINGs
-            # in the same millisecond can never be confused with each other
+       
             ms = max(int(time.time() * 1000), self._last_ping_ms + 1)
             self._last_ping_ms = ms
             self._ping_sent[(peer_id, ms)] = now
             for k in [k for k, v in self._ping_sent.items() if now - v > 30.0]:
-                del self._ping_sent[k]              # forget PINGs that never got a PONG
+                del self._ping_sent[k]            
         return self.send(peer_id, MsgType.PING, {"sent_at_ms": ms})
 
     def ping_all(self):
