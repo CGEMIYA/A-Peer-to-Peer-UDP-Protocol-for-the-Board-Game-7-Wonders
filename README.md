@@ -6,3 +6,14 @@ Build and run instructions, including how to enable verbose mode
 Work Distribution Matrix (see Groupings section)
 AI Usage section — all tools used and how they were used
 Any known limitations or deviations from the RFC
+
+
+python peer_cli.py --room <room num> --name <name> --verbose
+Commands while activating peer_cli.py
+peers              list peers and whether they are live
+stats              per-channel stats (seq, ACK, RTO, last_rtt_ms)
+ping 2             PING peer 2 and print the RTT (Any peer can be pinged)
+gm hello           group chat to everyone
+dm 2 hi            direct message to peer 2 (Any peer can be direct message)
+verbose on|off     toggle verbose mode at runtime
+quit               quit the session
