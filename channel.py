@@ -1,13 +1,4 @@
-"""Reliability layer (RFC Section 6): one Channel per remote peer.
-
-* sliding window of up to WINDOW_SIZE unacknowledged messages
-* cumulative ACKs (Ack Number = highest in-order Seq consumed), piggy-backed on
-  outgoing data or sent as a bare ACK after T_ACK_DELAY
-* out-of-order arrivals are buffered and released to the game layer in order
-* duplicates are re-ACKed but never delivered twice
-* retransmit with RETRANSMIT flag, RTO doubles up to RTO_MAX, ACK progress resets it
-* after RETRY_MAX consecutive timeouts the channel is permanently failed
-  (sending direction only; Section 6.3)
+"""REMINDER:: one Channel per remote peer.
 
 The Channel does no socket I/O itself: it calls transmit(pkt, addr) and
 deliver(peer_id, pkt); the Mesh drives it with on_packet() and tick().
@@ -86,10 +77,10 @@ class Channel:
             pkt = self._make(msg_type, payload, self._next_seq, False)
             self._next_seq += 1
             self._inflight[pkt.seq] = _Out(pkt, now, now + self._rto)
-            self._ack_due = None                  # ACK is piggy-backed on this packet
+            self._ack_due = None                  
             self._transmit(pkt, self.addr)
 
-    # ------------------------------------------------------------- sending
+    # ---------------------------------------------------------------- sending
     def send(self, msg_type, payload):
         """Queue a reliable message. Returns False if this channel has failed."""
         encode(Packet(int(msg_type), self.session_id, self.my_id, payload))  # size check
@@ -116,24 +107,24 @@ class Channel:
                 self._process_ack(pkt.ack, now)
             if pkt.bare_ack:
                 return
-            if pkt.seq == 0:                       # unreliable message: no ARQ
+            if pkt.seq == 0:                       
                 deliver.append(pkt)
             else:
                 self._last_rx_type = pkt.msg_type
-                if pkt.seq < self._recv_next:      # duplicate: re-ACK, never redeliver
+                if pkt.seq < self._recv_next:      
                     self._send_bare_ack()
                 elif pkt.seq > self._recv_next + 64:
-                    pass                           # far outside any legal window
+                    pass                           
                 else:
                     self._recv_buf.setdefault(pkt.seq, pkt)
                     while self._recv_next in self._recv_buf:
                         deliver.append(self._recv_buf.pop(self._recv_next))
                         self._recv_next += 1
-                    if self._recv_buf:             # gap: duplicate ACK right away
+                    if self._recv_buf:             
                         self._send_bare_ack()
                     elif self._ack_due is None:
                         self._ack_due = now + self._ack_delay
-        for p in deliver:                          # outside the lock, in order
+        for p in deliver:                        
             self._deliver(self.peer_id, p)
 
     def _process_ack(self, ack, now):
@@ -145,7 +136,7 @@ class Channel:
         newest = self._inflight[acked[-1]]
         for s in acked:
             del self._inflight[s]
-        if newest.tries == 0:                      # Karn's rule: no sample from retransmits
+        if newest.tries == 0:                      
             self.add_rtt_sample(now - newest.sent_at)
         self._timeouts = 0
         self._rto = self._base_rto                 # successful ACK resets the RTO
