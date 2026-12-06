@@ -10,7 +10,8 @@ from protocol import MIN_PLAYERS, T_SEED_TIMEOUT, MsgType
 
 
 class GameSession:
-    def __init__(self, mesh, manifest, log):
+    def __init__(self, mesh, manifest, log, consensus=None):
+        self.consensus = consensus      # ConsensusManager: seed-barrier misses go through it (RFC 11.3)
         self.mesh = mesh
         self.log = log
         self.my_id = manifest.my_peer_id
@@ -90,7 +91,13 @@ class GameSession:
     def _feed(self, ceremony, got, handler):
         for peer, payload in got.items():
             status = handler(peer, payload)
-            if status in (sc.COMMITMENT_MISMATCH, sc.MALFORMED_MESSAGE, sc.OUT_OF_PHASE):
+            if status == sc.COMMITMENT_MISMATCH and self.consensus is not None:
+                # so one mismatch is enough: ERROR + DISCONNECTED
+                self.consensus.report_seed_reveal_mismatch(
+                    peer, "SEED_REVEAL does not match SEED_COMMIT")
+                self.mesh.drop_peer(peer)
+                ceremony.drop_peer(peer)
+            elif status in (sc.COMMITMENT_MISMATCH, sc.MALFORMED_MESSAGE, sc.OUT_OF_PHASE):
                 self.send_error(status, peer, "seed ceremony: %s" % status)
                 self.mesh.drop_peer(peer)
                 ceremony.drop_peer(peer)
@@ -98,6 +105,10 @@ class GameSession:
     def _drop_missing(self, ceremony, missing, what):
         for peer in missing:
             self.log.event("no %s from P%d within timeout: dropping it (RFC 7.6)" % (what, peer))
+            if self.consensus is not None and what in ("SEED_COMMIT", "SEED_REVEAL"):
+                self.consensus.report_seed_missing(peer)     # ERROR TIMEOUT + DISCONNECTED
+            else:
+                self.send_error("TIMEOUT", peer, "missed %s barrier" % what)
             self.mesh.drop_peer(peer)
             ceremony.drop_peer(peer)
 

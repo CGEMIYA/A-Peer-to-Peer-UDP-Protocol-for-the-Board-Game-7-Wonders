@@ -86,6 +86,43 @@ class TestSessionSetup(unittest.TestCase):
                                              for s in honest for _, p in s.errors)))
 
 
+def make_sessions_with_consensus(meshes):
+    from consensus import ConsensusManager
+    out = []
+    for m in meshes:
+        cm = ConsensusManager(m.my_id, [m.my_id] + m.live_peers(), m, verbose=False)
+        cm.attach(m)
+        out.append(GameSession(m, m.manifest, VerboseLog(False, "P%d" % m.my_id), cm))
+    return out
+
+
+class TestSeedBarrierConsensus(unittest.TestCase):
+
+    def tearDown(self):
+        for m in getattr(self, "meshes", []):
+            m.close()
+
+    def test_missing_seed_commit_marks_disconnected_and_sends_timeout_error(self):
+        self.meshes, holes = make_meshes(3, extra_blackholes=1)
+        self.addCleanup(lambda: [h.close() for h in holes])
+        sessions = make_sessions_with_consensus(self.meshes)
+        self.assertEqual(run_all(sessions, timeout=1.0), {1: True, 2: True, 3: True})
+        for s in sessions:
+            self.assertEqual(s.consensus.disconnected.get(4), "TIMEOUT")
+        self.assertTrue(wait_for(lambda: all(
+            any(p["code"] == "TIMEOUT" for _, p in s.errors) for s in sessions)))
+
+    def test_bad_reveal_marks_disconnected_protocol_violation(self):
+        self.meshes, _ = make_meshes(4)
+        rogue = self.meshes[3]
+        honest = make_sessions_with_consensus(self.meshes[:3])
+        rogue.broadcast(MsgType.SEED_COMMIT, {"commitment": sc.commitment_of(b"\x01" * 32)})
+        rogue.broadcast(MsgType.SEED_REVEAL, {"nonce": ("02" * 32)})
+        self.assertEqual(run_all(honest, timeout=3.0), {1: True, 2: True, 3: True})
+        for s in honest:
+            self.assertEqual(s.consensus.disconnected.get(4), "PROTOCOL_VIOLATION")
+
+
 class TestPublicLogOverNetwork(unittest.TestCase):
     def setUp(self):
         self.meshes, _ = make_meshes(3)

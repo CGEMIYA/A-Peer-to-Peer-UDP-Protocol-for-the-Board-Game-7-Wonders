@@ -72,20 +72,30 @@ def main():
             print("  %s is ready" % names.get(sender, "P%d" % sender))
         elif mtype in (MsgType.GROUP_MESSAGE, MsgType.DIRECT_MESSAGE):
             kind = "DM" if mtype == MsgType.DIRECT_MESSAGE else "GM"
-            print("[chat/%s] P%d (%s): %s" % (kind, sender, names.get(sender), payload["text"]))
+            ui.chat_incoming(kind, sender, names.get(sender), payload["text"])
     mesh.on_any(show_chat)
+    ui.set_chat(lambda pid, text: mesh.send(pid, MsgType.DIRECT_MESSAGE, {"text": text}),
+                lambda text: mesh.broadcast(MsgType.GROUP_MESSAGE, {"text": text}),
+                manifest.my_peer_id, names)
 
     live, dropped = mesh.establish()
     log.event("HELLO barrier done: live=%s dropped=%s" % (live, dropped))
     if len(live) + 1 < MIN_PLAYERS:
         log.event("fewer than %d players left -> session aborts (RFC 11.1)" % MIN_PLAYERS)
+        mesh.broadcast(MsgType.DISCONNECT, {"reason": "QUORUM_LOST"})
+        time.sleep(0.5)
         mesh.close()
         return 1
+
+    consensus = ConsensusManager(manifest.my_peer_id, [manifest.my_peer_id] + live + list(dropped), mesh)
+    consensus.attach(mesh)
+    if dropped:
+        consensus.report_join_timeout(dropped)
 
     rtts = mesh.measure_rtt()           # PING/PONG round: seeds each channel's RTO
     log.event("initial RTT (ms): %s" % {p: round(r * 1000, 2) for p, r in rtts.items()})
 
-    session = GameSession(mesh, manifest, log)      # seed ceremony, ring, deal, public log
+    session = GameSession(mesh, manifest, log, consensus)      # seed ceremony, ring, deal, public log
     if not session.run_setup():
         log.event("game setup failed -> session aborts")
         mesh.close()
@@ -94,8 +104,6 @@ def main():
     print("  seat %d, wonder %s (side %s), %d coins, Age I hand: %s" % (
         me.seat, me.wonder_name, me.wonder_side, me.coins, [c.name for c in me.hand]))
 
-    consensus = ConsensusManager(manifest.my_peer_id, list(session.setup.ring), mesh)
-    consensus.attach(mesh)
     consensus.set_ring({pid: seat for seat, pid in enumerate(session.setup.ring)})
 
     if not args.no_play:

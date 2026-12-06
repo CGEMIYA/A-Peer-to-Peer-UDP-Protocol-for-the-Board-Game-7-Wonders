@@ -274,6 +274,14 @@ def prompt_chooser(view):
     return _basic_prompt(view)
 
 
+def _chat_line(line):
+    try:
+        import ui
+        return ui._handle_chat(line, print)
+    except ImportError:
+        return False
+
+
 def _basic_prompt(view):
     # Minimal fallback: type <hand index> <B|W|D>
     print("\nAge %d turn %d - %d coins" % (view.age, view.turn, view.me.coins))
@@ -285,7 +293,10 @@ def _basic_prompt(view):
             "-" if o["WONDER_STAGE"] is None else "%dc" % o["WONDER_STAGE"].coins))
     while True:
         try:
-            idx, act = input("choose <index> <B|W|D>: ").split()
+            line = input("choose <index> <B|W|D>: ")
+            if _chat_line(line):
+                continue
+            idx, act = line.split()
             card = view.hand[int(idx)]
             action = {"B": "BUILD", "W": "WONDER_STAGE", "D": "DISCARD"}[act.upper()]
             if action == "DISCARD" or view.options[card.name][action] is not None:

@@ -458,7 +458,7 @@ def show_turn(ctx, view, out=print):
         out("       W      : %s" % (realization_text(w, ctx) if w
                                     else paint("not possible - " + why_not(nxt, ctx, True), "dim")))
     out("  D = discard any card for +3 coins.")
-    out("  Type '<index> <B|W|D>' to play, or 'help' for more screens.")
+    out("  Type '<index> <B|W|D>' to play, or 'help' for more screens. Chat: 'dm <id> <text>' / 'gm <text>'.")
 
 
 HELP = """  commands (they only show info, nothing is sent):
@@ -471,7 +471,73 @@ HELP = """  commands (they only show info, nothing is sent):
     war               shield comparison with both neighbours
     score             projected score if the game ended now
     wonder            wonder stages and the cost to build the next one
-    discards          cards in the discard pile"""
+    discards          cards in the discard pile
+
+  chat (sent to other players; never affects the game):
+    dm <peer_id> <text>   direct message to one player   e.g. 'dm 2 nice build'
+    gm <text>             message to everyone
+    peers                 list peer ids"""
+
+
+# ---- chat (DIRECT_MESSAGE / GROUP_MESSAGE, RFC 7WD-1 Section 7.12) ----
+# peer_cli wires this up with set_chat(). Chat is display/transport only: it is never
+# a barrier, never part of the Public Log and never changes game state.
+_chat = {"dm": None, "gm": None, "me": None, "names": {}}
+_prompting = [None]          # prompt text currently waiting for input, if any
+
+
+def set_chat(send_dm, send_gm, my_id, names):
+    """send_dm(peer_id, text) / send_gm(text) do the actual network send."""
+    _chat.update(dm=send_dm, gm=send_gm, me=my_id, names=names)
+
+
+def chat_incoming(kind, sender, name, text, out=print):
+    """Show a received chat line without wrecking a prompt that is waiting for input."""
+    out("\n" + paint("[chat/%s] P%s (%s): %s" % (kind, sender, name, text), "good"))
+    if _prompting[0]:
+        print(_prompting[0], end="", flush=True)
+
+
+def _ask(inp, prompt):
+    _prompting[0] = prompt
+    try:
+        return inp(prompt)
+    finally:
+        _prompting[0] = None
+
+
+def _handle_chat(line, out):
+    """Handle 'dm <id> <text>' / 'gm <text>' / 'peers'. Returns True if the line was chat."""
+    words = line.strip().split(None, 2)
+    cmd = words[0].lower() if words else ""
+    if cmd not in ("dm", "gm", "peers"):
+        return False
+    if _chat["dm"] is None:
+        out("  chat is not available here")
+        return True
+    names, me = _chat["names"], _chat["me"]
+    if cmd == "peers":
+        for pid, nm in sorted(names.items()):
+            out("  P%d %s%s" % (pid, nm, " (you)" if pid == me else ""))
+    elif cmd == "gm":
+        text = line.strip()[2:].strip()
+        if not text:
+            out("  usage: gm <text>")
+        else:
+            _chat["gm"](text)
+            out("  [chat/GM sent]")
+    else:
+        try:
+            pid, text = int(words[1]), words[2]
+        except (IndexError, ValueError):
+            out("  usage: dm <peer_id> <text>   (see 'peers')")
+            return True
+        if pid == me or pid not in names:
+            out("  no such peer to message (see 'peers')")
+        else:
+            _chat["dm"](pid, text)
+            out("  [chat/DM to P%d sent]" % pid)
+    return True
 
 
 def prompt_turn(view, inp=input, out=print):
@@ -492,7 +558,10 @@ def prompt_turn(view, inp=input, out=print):
     }
     letters = {"B": "BUILD", "W": "WONDER_STAGE", "D": "DISCARD"}
     while True:
-        parts = inp("choose> ").split()
+        line = _ask(inp, "choose> ")
+        if _handle_chat(line, out):
+            continue
+        parts = line.split()
         if not parts:
             continue
         if parts[0].lower() in screens:
@@ -514,7 +583,7 @@ def prompt_turn(view, inp=input, out=print):
                 "DISCARD": "DISCARD %s (+3 coins)" % card.name}[action]
         detail = realization_text(o[action], ctx, card) if action != "DISCARD" else None
         out("  -> %s%s" % (what, ("  [" + detail + "]") if detail else ""))
-        ans = inp("  Enter = confirm, anything else = choose again: ").strip()
+        ans = _ask(inp, "  Enter = confirm, anything else = choose again: ").strip()
         if ans == "":
             return card.name, action
 
