@@ -4,7 +4,6 @@ Usage:
     lobby = Lobby(room_code, name, game_host, game_port, log)
     manifest = lobby.run()      # blocks; returns Manifest, or None (gave up / cancelled)
 
-All LOBBY_* datagrams are broadcast, unreliable, and carry Sender Peer ID 0xFFFF.
 """
 import random
 import select
@@ -19,12 +18,12 @@ from protocol import (LOBBY_PORT, LOBBY_SENTINEL, LOBBY_TYPES, MAX_PLAYERS, MIN_
                       lobby_id, new_lobby_peer_id, participants_hash, validate_payload)
 
 SEARCHING, CLOSED, GAVE_UP, CANCELLED = "SEARCHING", "CLOSED", "GAVE_UP", "CANCELLED"
-LINGER_SECONDS = 8.0        # keep re-ACKing / beaconing after close so stragglers can finish
+LINGER_SECONDS = 8.0       
 
 
 @dataclass
 class PeerInfo:
-    peer_id: int            # manifest peer_id (1..k)
+    peer_id: int           
     lobby_peer_id: str
     display_name: str
     host: str
@@ -35,7 +34,7 @@ class PeerInfo:
 class Manifest:
     session_id: bytes
     my_peer_id: int
-    peers: dict             # peer_id -> PeerInfo (includes ourselves)
+    peers: dict           
 
 
 def derive_manifest(session_id, my_lobby_id, entries):
@@ -73,10 +72,10 @@ class Lobby:
         self._changed = 0.0
         self._proposal = None
         self._last_vote = 0.0
-        self._votes = {}                 # participants_hash -> list
-        self._ackers = {}                # participants_hash -> set of keys
+        self._votes = {}                
+        self._ackers = {}               
         self._forced_deadline = None
-        self._final = None               # frozen participants list once CLOSED
+        self._final = None               
         self._cancel = threading.Event()
 
     # ---------------------------------------------------------------- sending
@@ -175,7 +174,7 @@ class Lobby:
             return self._give_up("forced proposal did not reach full agreement")
         return False
 
-    # ----------------------------------------------------------- roster upkeep
+
     def _prune(self, now):
         stale = [k for k, e in self.roster.items()
                  if k != self.my_id and now - e["last_seen"] > self.t_stale]
@@ -184,7 +183,7 @@ class Lobby:
             self._changed = now
             self.log.event("lobby: pruned stale peer %s..." % k[:8])
 
-    # --------------------------------------------------------------- proposing
+
     def _maybe_propose(self, now):
         parts = sorted(self.roster)
         if self._final is not None:
@@ -204,11 +203,10 @@ class Lobby:
         h = participants_hash(parts)
         self._votes[h] = list(parts)
         self._send(MsgType.LOBBY_START_VOTE, {"participants": list(parts)})
-        self._ack(h)        # the proposer agrees with its own proposal; say so on the wire
+        self._ack(h)       
 
     def _ack(self, h):
-        # "lobby_peer_id" is an extra field (RFC: unknown fields are ignored). The RFC's
-        # ACK carries no sender identity and every lobby datagram has sender 0xFFFF.
+      
         self._ackers.setdefault(h, set()).add(self.my_id)
         self._send(MsgType.LOBBY_START_ACK, {"participants_hash": h, "lobby_peer_id": self.my_id})
 
@@ -241,16 +239,16 @@ class Lobby:
         try:
             pkt = decode(data)
             if pkt.msg_type not in LOBBY_TYPES:
-                return                       # game traffic never belongs on LOBBY_PORT
+                return
             validate_payload(pkt.msg_type, pkt.payload)
         except MalformedPacket as e:
             self.log.event("lobby: malformed datagram from %s:%d: %s" % (addr[0], addr[1], e))
             return
         if pkt.session_id != self.session_id or pkt.sender_id != LOBBY_SENTINEL:
-            return                           # other room / not a lobby datagram
+            return                          
         p = pkt.payload
         if p.get("lobby_peer_id") == self.my_id:
-            return                           # echo of our own broadcast
+            return                          
         self.log.packet("RECV", pkt, addr)
         if pkt.msg_type == MsgType.LOBBY_PRESENCE:
             self._on_presence(p, now)
@@ -284,5 +282,5 @@ class Lobby:
             return
         h = participants_hash(parts)
         self._votes[h] = list(parts)
-        if parts == self._my_participants():     # only ACK a view identical to ours
-            self._ack(h)                         # re-ACK on every matching (re-)proposal
+        if parts == self._my_participants():   
+            self._ack(h)                        
