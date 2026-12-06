@@ -8,7 +8,7 @@ AI Usage section — all tools used and how they were used
 Any known limitations or deviations from the RFC
 
 
-python peer_cli.py --room <room num> --name <name> --verbose
+python peer_cli.py --room <room num> --name <name> --log-file name.log --verbose
 ## Commands while activating peer_cli.py
 |Commands| Purpose |
 | :--- | :---: |
@@ -43,7 +43,7 @@ A decentralized, peer-to-peer Python implementation of the board game **7 Wonder
 
 ## Team Task Distribution
 
-| Task / Feature | Member 1 (ROCA) | Member 2 (ZYRE | Member 3 (GWEN) | Member 4 (JUSTINE) |
+| Task / Feature | Member 1 (ROCA) | Member 2 (ZYRE) | Member 3 (GWEN) | Member 4 (JUSTINE) |
 | :--- | :---: | :---: | :---: | :---: |
 | UDP socket handling, message framing, and per-peer channel management | ✅ | | | |
 | Lobby Phase: presence gossip, roster convergence, session formation | ✅ | | | |
