@@ -79,6 +79,7 @@ class Lobby:
         self._forced_deadline = None
         self._final = None               
         self._cancel = threading.Event()
+        self.on_change = None            # on_change(note): roster / ready state changed (for the lobby screen)
 
     # ---------------------------------------------------------------- sending
     def _send(self, msg_type, payload):
@@ -110,6 +111,7 @@ class Lobby:
         self._changed = time.monotonic()
         if self.sock:
             self._presence()
+        self._changed_cb()
 
     def not_ready(self):
         return [k for k, e in self.roster.items() if not e.get("ready")]
@@ -117,13 +119,25 @@ class Lobby:
     def cancel(self):
         self._cancel.set()
 
+    def snapshot(self):
+        """[(display_name, ready, is_me)] sorted by name, for drawing the lobby screen."""
+        return sorted((e["display_name"], bool(e.get("ready")), k == self.my_id)
+                      for k, e in list(self.roster.items()))
+
+    def _changed_cb(self, note=""):
+        if self.on_change:
+            try:
+                self.on_change(note)
+            except Exception:
+                pass
+
     # ------------------------------------------------------------------- main
     def run(self):
         self.sock = make_lobby_socket(self.lobby_port)
         t0 = time.monotonic()
         self._changed = t0
         last_announce = 0.0
-        self.log.event("lobby: searching for players (room hash %s...)" % self.session_id.hex()[:8])
+        self.log.info("lobby: searching for players (room hash %s...)" % self.session_id.hex()[:8])
         try:
             while not self._cancel.is_set():
                 now = time.monotonic()
@@ -194,9 +208,11 @@ class Lobby:
         stale = [k for k, e in self.roster.items()
                  if k != self.my_id and now - e["last_seen"] > self.t_stale]
         for k in stale:
+            name = self.roster[k]["display_name"]
             del self.roster[k]
             self._changed = now
-            self.log.event("lobby: pruned stale peer %s..." % k[:8])
+            self.log.info("lobby: pruned stale peer %s..." % k[:8])
+            self._changed_cb("%s dropped out of the lobby (timed out)" % name)
 
 
     def _maybe_propose(self, now):
@@ -270,9 +286,11 @@ class Lobby:
         if pkt.msg_type == MsgType.LOBBY_PRESENCE:
             self._on_presence(p, now)
         elif pkt.msg_type == MsgType.LOBBY_LEAVE:
-            if self._final is None and self.roster.pop(p["lobby_peer_id"], None) is not None:
+            gone = self.roster.pop(p["lobby_peer_id"], None) if self._final is None else None
+            if gone is not None:
                 self._changed = now
-                self.log.event("lobby: peer %s... left" % p["lobby_peer_id"][:8])
+                self.log.info("lobby: peer %s... left" % p["lobby_peer_id"][:8])
+                self._changed_cb("%s left the lobby" % gone["display_name"])
         elif pkt.msg_type == MsgType.LOBBY_START_VOTE:
             self._on_vote(p)
         elif pkt.msg_type == MsgType.LOBBY_START_ACK:
@@ -286,16 +304,21 @@ class Lobby:
         new = {"display_name": p["display_name"], "host": p["host"], "port": int(p["port"]),
                "ready": bool(p.get("ready", False))}
         old = self.roster.get(lid)
-        if old is None or any(old[k] != new[k] for k in new):
+        changed = old is None or any(old[k] != new[k] for k in new)
+        note = ""
+        if changed:
             self._changed = now
             if old is None:
-                self.log.event("lobby: peer %s... (%s) joined; roster size %d"
-                               % (lid[:8], new["display_name"], len(self.roster) + 1))
+                note = "%s joined the lobby" % new["display_name"]
+                self.log.info("lobby: peer %s... (%s) joined; roster size %d"
+                              % (lid[:8], new["display_name"], len(self.roster) + 1))
             elif old["ready"] != new["ready"]:
-                self.log.event("lobby: %s is %s" % (new["display_name"],
-                                                    "ready" if new["ready"] else "not ready"))
+                note = "%s is %s" % (new["display_name"], "READY" if new["ready"] else "not ready")
+                self.log.info("lobby: " + note)
         new["last_seen"] = now
         self.roster[lid] = new
+        if changed:
+            self._changed_cb(note)       # after the roster is updated, so the screen is current
 
     def _on_vote(self, p):
         parts = p["participants"]

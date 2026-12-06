@@ -458,7 +458,7 @@ def show_turn(ctx, view, out=print):
         out("       W      : %s" % (realization_text(w, ctx) if w
                                     else paint("not possible - " + why_not(nxt, ctx, True), "dim")))
     out("  D = discard any card for +3 coins.")
-    out("  Type '<index> <B|W|D>' to play, or 'help' for more screens. Chat: 'dm <id> <text>' / 'gm <text>'.")
+    out("  Type '<index> <B|W|D>' to play, or 'help' for more screens. Chat: 'dm <id> <text>' / 'gm <text>'. 'verbose on|off' toggles message logging.")
 
 
 HELP = """  commands (they only show info, nothing is sent):
@@ -472,6 +472,7 @@ HELP = """  commands (they only show info, nothing is sent):
     score             projected score if the game ended now
     wonder            wonder stages and the cost to build the next one
     discards          cards in the discard pile
+    verbose on|off    print (or stop printing) every message sent/received by this peer
     quit              leave the game (asks to confirm; the others carry on without you)
 
   chat (sent to other players; never affects the game):
@@ -485,6 +486,19 @@ HELP = """  commands (they only show info, nothing is sent):
 # a barrier, never part of the Public Log and never changes game state.
 _chat = {"dm": None, "gm": None, "me": None, "names": {}}
 _prompting = [None]          # prompt text currently waiting for input, if any
+_hooks = {"verbose": None}   # set_verbose(): runtime toggle of the RFC verbose mode (local only)
+
+
+def set_verbose(toggle):
+    """toggle(on: bool) switches verbose message logging on/off (peer_cli wires VerboseLog.set)."""
+    _hooks["verbose"] = toggle
+
+
+def notice(text, out=print):
+    """A formal system notice (e.g. a player disconnected), without wrecking a waiting prompt."""
+    out("\n" + paint("*** %s ***" % text, "warn"))
+    if _prompting[0]:
+        print(_prompting[0], end="", flush=True)
 
 
 def set_chat(send_dm, send_gm, my_id, names):
@@ -508,9 +522,18 @@ def _ask(inp, prompt):
 
 
 def _handle_chat(line, out):
-    """Handle 'dm <id> <text>' / 'gm <text>' / 'peers'. Returns True if the line was chat."""
+    """Handle 'dm <id> <text>' / 'gm <text>' / 'peers' / 'verbose on|off'. True if the line was handled."""
     words = line.strip().split(None, 2)
     cmd = words[0].lower() if words else ""
+    if cmd == "verbose":                       # local switch, nothing is sent on the network
+        arg = words[1].lower() if len(words) > 1 else ""
+        if _hooks["verbose"] is None:
+            out("  verbose mode is not available here")
+        elif arg in ("on", "off"):
+            _hooks["verbose"](arg == "on")
+        else:
+            out("  usage: verbose on|off")
+        return True
     if cmd not in ("dm", "gm", "peers"):
         return False
     if _chat["dm"] is None:
