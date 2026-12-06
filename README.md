@@ -41,7 +41,7 @@ A decentralized, peer-to-peer Python implementation of the board game **7 Wonder
 
 ## Team Task Distribution
 
-| Task / Feature | Member 1 (ROCA) | Member 2 | Member 3 | Member 4 |
+| Task / Feature | Member 1 (ROCA) | Member 2 (ZYRE | Member 3 (GWEN) | Member 4 (JUSTINE) |
 | :--- | :---: | :---: | :---: | :---: |
 | UDP socket handling, message framing, and per-peer channel management | ✅ | | | |
 | Lobby Phase: presence gossip, roster convergence, session formation | ✅ | | | |
@@ -65,16 +65,16 @@ A decentralized, peer-to-peer Python implementation of the board game **7 Wonder
 * **Lobby & Discovery:** Presence broadcasts, roster maintenance, `HELLO`/`HELLO_ACK`, `LOBBY_LEAVE`, and start votes/acknowledgments.
 * **Diagnostics:** Verbose logging mode for sent and received packets.
 
-### Member 2 — Game Data, Randomness & Initialization
+### Member 2 (ZYRE) — Game Data, Randomness & Initialization
 * **Game Data:** Card database (Ages I–III, Guilds, costs, resources, chains, effects) and Wonder board definitions.
 * **State Tracking:** Player state initialization (seats, coins, resources, built structures, Wonder stages, shields).
 * **Commit-Reveal Randomness:** Nonce generation, commitment hashing, reveal verification, shared seed derivation, seating ring generation, Wonder assignment, deck shuffling, and deterministic dealing.
 
-### Member 3 — Draft Engine, Turn System & Resource Trading
+### Member 3 (GWEN) — Draft Engine, Turn System & Resource Trading
 * **Draft Engine:** 3 Ages (6 turns per Age), `CARD_COMMIT`/`CARD_REVEAL` hash verification, `ACTION_ANNOUNCE`, `HAND_PASS` (clockwise/counter-clockwise), Turn 6 special rules, and turn synchronization.
 * **Actions & Economy:** `BUILD`, `WONDER_STAGE`, and `DISCARD` resolution, free chain construction, resource discounts, and neighbor resource trading (`RESOURCE_QUERY`, `RESOURCE_OFFER`, `RESOURCE_BUY`).
 
-### Member 4 — Military, Final Scoring, Consensus & Integration
+### Member 4 (JUSTINE) — Military, Final Scoring, Consensus & Integration
 * **End-of-Age & Scoring:** Neighbor military shield resolution (`AGE_END`), 7-category scoring (including scientific wildcard optimization and Guilds), `SCORE_REPORT` verification, `GAME_END`, and tie-breaking.
 * **Fault Tolerance:** `PING`/`PONG` health checks, `ERROR` handling, and peer disconnection consensus.
 * **Integration & Docs:** Cross-module integration, multi-peer interoperability testing, documentation, and AI disclosure.
