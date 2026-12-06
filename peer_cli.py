@@ -9,15 +9,16 @@ REPL commands: peers | stats | ring | hand | log | ping <peer_id> | verbose on|o
 After setup the game starts by itself (3 Ages, scoring, winner); --auto lets the computer play.
 """
 import argparse
+import select
 import sys
 import threading
 import time
 
 from consensus import ConsensusManager
-from draft import auto_chooser, prompt_chooser
+from draft import QuitGame, auto_chooser, prompt_chooser
 from game_flow import is_ready_message, play_game
 from game_session import GameSession
-from lobby import Lobby
+from lobby import SEARCHING, Lobby
 from logger import VerboseLog
 from mesh import Mesh
 import ui
@@ -60,14 +61,27 @@ def main():
         lobby.set_ready()
     else:
         def ask_ready():
-            try:
-                input("In the lobby: waiting for players to join. Press Enter when YOU are ready "
-                      "(game starts when everyone, is ready)...\n")
-            except EOFError:
-                pass
-            lobby.set_ready()
-            print("You are ready; waiting for the others...")
-        threading.Thread(target=ask_ready, daemon=True).start()
+            print("In the lobby: waiting for players to join.\n"
+                  "  Press Enter when YOU are ready (game starts when ALL players in the lobby are ready)\n"
+                  "  Type 'quit' to leave the lobby.")
+            while lobby.state == SEARCHING:
+                try:       # poll stdin so this thread stops reading once the lobby closes
+                    if not select.select([sys.stdin], [], [], 0.5)[0]:
+                        continue
+                except (OSError, ValueError):      # e.g. Windows: fall back to blocking read
+                    pass
+                line = sys.stdin.readline()
+                if not line or lobby.state != SEARCHING:   # EOF, or lobby closed while we blocked:
+                    return                                 # this line belongs to the game, drop it
+                if line.strip().lower() in ("quit", "q", "exit"):
+                    print("  leaving the lobby...")
+                    lobby.cancel()
+                    return
+                if not lobby.ready.is_set():
+                    lobby.set_ready()
+                    print("You are ready; waiting for the others... (type 'quit' to leave)")
+        ready_thread = threading.Thread(target=ask_ready, daemon=True)
+        ready_thread.start()
     try:
         manifest = lobby.run()
     except KeyboardInterrupt:
@@ -76,6 +90,12 @@ def main():
     if manifest is None:
         log.event("no session formed (%s)" % (lobby.reason or lobby.state))
         return 1
+
+    if not args.auto:
+        ready_thread.join(1.0)
+        if ready_thread.is_alive():
+            print("  Lobby closed - press Enter once to start the game.")
+            ready_thread.join()
 
     mesh = Mesh(manifest, sock, log, loss=args.loss, ping_interval=args.ping_interval)
     mesh.start()
@@ -122,8 +142,15 @@ def main():
 
     if not args.no_play:
         timers = {"turn": args.turn_timeout or (T_TURN_TIMEOUT if args.auto else 60.0)}
-        play_game(session, consensus, auto_chooser if args.auto else prompt_chooser,
-                  timers, names, show_turns=True)
+        try:
+            play_game(session, consensus, auto_chooser if args.auto else prompt_chooser,
+                      timers, names, show_turns=True)
+        except (QuitGame, KeyboardInterrupt):
+            print("Leaving the game; the other players are told you quit.")
+            consensus.quit_game()
+            time.sleep(0.5)
+            mesh.close()
+            return 0
 
     try:
         for line in sys.stdin:

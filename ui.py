@@ -472,6 +472,7 @@ HELP = """  commands (they only show info, nothing is sent):
     score             projected score if the game ended now
     wonder            wonder stages and the cost to build the next one
     discards          cards in the discard pile
+    quit              leave the game (asks to confirm; the others carry on without you)
 
   chat (sent to other players; never affects the game):
     dm <peer_id> <text>   direct message to one player   e.g. 'dm 2 nice build'
@@ -559,6 +560,11 @@ def prompt_turn(view, inp=input, out=print):
     letters = {"B": "BUILD", "W": "WONDER_STAGE", "D": "DISCARD"}
     while True:
         line = _ask(inp, "choose> ")
+        if line.strip().lower() in ("quit", "exit"):
+            if _ask(inp, "  Leave the game? Others continue without you. (y/N): ").strip().lower() == "y":
+                from draft import QuitGame
+                raise QuitGame()
+            continue
         if _handle_chat(line, out):
             continue
         parts = line.split()

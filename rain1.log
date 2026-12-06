@@ -1,0 +1,3 @@
+[23:17:11.762] [Rain1] ** game socket on 172.30.0.109:52013 (verbose=True)
+[23:17:11.763] [Rain1] ** lobby: searching for players (room hash 2a97516c...)
+[23:17:11.763] [Rain1] SEND -> 255.255.255.255:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"6d5a889157cb7aee7469f248a61639c6","display_name":"Rain1","host":"172.30.0.109","port":52013,"ready":false}

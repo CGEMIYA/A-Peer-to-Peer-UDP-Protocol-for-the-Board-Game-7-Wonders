@@ -104,7 +104,7 @@ class Lobby:
             self._send(MsgType.LOBBY_LEAVE, {"lobby_peer_id": self.my_id})
 
     def set_ready(self):
-        #The lobby keeps admitting players until everyone is ready.
+        #The lobby keeps admitting players until everyone is ready
         self.ready.set()
         self.roster[self.my_id]["ready"] = True
         self._changed = time.monotonic()

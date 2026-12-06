@@ -1,0 +1,94 @@
+[23:17:10.814] [Rain2] ** game socket on 172.30.0.109:52011 (verbose=True)
+[23:17:10.814] [Rain2] ** lobby: searching for players (room hash 2a97516c...)
+[23:17:10.816] [Rain2] SEND -> 255.255.255.255:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"8bb0c8796ef8c615141d8c9882d9463e","display_name":"Rain2","host":"172.30.0.109","port":52011,"ready":false}
+[23:17:11.764] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"6d5a889157cb7aee7469f248a61639c6","display_name":"Rain1","host":"172.30.0.109","port":52013,"ready":false}
+[23:17:11.764] [Rain2] ** lobby: peer 6d5a8891... (Rain1) joined; roster size 2
+[23:17:12.799] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"3986d25491971f52758ac4a137b8725c","display_name":"Rain","host":"172.30.0.109","port":52015,"ready":false}
+[23:17:12.799] [Rain2] ** lobby: peer 3986d254... (Rain) joined; roster size 3
+[23:17:12.862] [Rain2] SEND -> 255.255.255.255:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"8bb0c8796ef8c615141d8c9882d9463e","display_name":"Rain2","host":"172.30.0.109","port":52011,"ready":false}
+[23:17:13.788] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"6d5a889157cb7aee7469f248a61639c6","display_name":"Rain1","host":"172.30.0.109","port":52013,"ready":false}
+[23:17:14.113] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"3986d25491971f52758ac4a137b8725c","display_name":"Rain","host":"172.30.0.109","port":52015,"ready":true}
+[23:17:14.113] [Rain2] ** lobby: Rain is ready
+[23:17:14.849] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"3986d25491971f52758ac4a137b8725c","display_name":"Rain","host":"172.30.0.109","port":52015,"ready":true}
+[23:17:14.896] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"6d5a889157cb7aee7469f248a61639c6","display_name":"Rain1","host":"172.30.0.109","port":52013,"ready":true}
+[23:17:14.896] [Rain2] ** lobby: Rain1 is ready
+[23:17:14.896] [Rain2] SEND -> 255.255.255.255:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"8bb0c8796ef8c615141d8c9882d9463e","display_name":"Rain2","host":"172.30.0.109","port":52011,"ready":false}
+[23:17:15.809] [Rain2] SEND -> 255.255.255.255:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"8bb0c8796ef8c615141d8c9882d9463e","display_name":"Rain2","host":"172.30.0.109","port":52011,"ready":true}
+[23:17:15.810] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"6d5a889157cb7aee7469f248a61639c6","display_name":"Rain1","host":"172.30.0.109","port":52013,"ready":true}
+[23:17:16.855] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"3986d25491971f52758ac4a137b8725c","display_name":"Rain","host":"172.30.0.109","port":52015,"ready":true}
+[23:17:16.915] [Rain2] SEND -> 255.255.255.255:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"8bb0c8796ef8c615141d8c9882d9463e","display_name":"Rain2","host":"172.30.0.109","port":52011,"ready":true}
+[23:17:17.839] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"6d5a889157cb7aee7469f248a61639c6","display_name":"Rain1","host":"172.30.0.109","port":52013,"ready":true}
+[23:17:18.801] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_START_VOTE | from=LOBBY seq=0 ack=0 flags=- | {"participants":["3986d25491971f52758ac4a137b8725c","6d5a889157cb7aee7469f248a61639c6","8bb0c8796ef8c615141d8c9882d9463e"]}
+[23:17:18.801] [Rain2] SEND -> 255.255.255.255:7777 | LOBBY_START_ACK  | from=LOBBY seq=0 ack=0 flags=- | {"participants_hash":"f2c346269924d468c254f820c0dbec5eaa380e8e3009f1071473ae390ca46451","lobby_peer_id":"8bb0c8796ef8c615141d8c9882d9463e"}
+[23:17:18.801] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_START_VOTE | from=LOBBY seq=0 ack=0 flags=- | {"participants":["3986d25491971f52758ac4a137b8725c","6d5a889157cb7aee7469f248a61639c6","8bb0c8796ef8c615141d8c9882d9463e"]}
+[23:17:18.801] [Rain2] SEND -> 255.255.255.255:7777 | LOBBY_START_ACK  | from=LOBBY seq=0 ack=0 flags=- | {"participants_hash":"f2c346269924d468c254f820c0dbec5eaa380e8e3009f1071473ae390ca46451","lobby_peer_id":"8bb0c8796ef8c615141d8c9882d9463e"}
+[23:17:18.801] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_START_ACK  | from=LOBBY seq=0 ack=0 flags=- | {"participants_hash":"f2c346269924d468c254f820c0dbec5eaa380e8e3009f1071473ae390ca46451","lobby_peer_id":"3986d25491971f52758ac4a137b8725c"}
+[23:17:18.801] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_START_ACK  | from=LOBBY seq=0 ack=0 flags=- | {"participants_hash":"f2c346269924d468c254f820c0dbec5eaa380e8e3009f1071473ae390ca46451","lobby_peer_id":"6d5a889157cb7aee7469f248a61639c6"}
+[23:17:18.801] [Rain2] ** lobby CLOSED with 3 peers; I am peer_id 3
+[23:17:18.802] [Rain2] SEND -> 255.255.255.255:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"8bb0c8796ef8c615141d8c9882d9463e","display_name":"Rain2","host":"172.30.0.109","port":52011,"ready":true}
+[23:17:18.803] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_START_ACK  | from=LOBBY seq=0 ack=0 flags=- | {"participants_hash":"f2c346269924d468c254f820c0dbec5eaa380e8e3009f1071473ae390ca46451","lobby_peer_id":"3986d25491971f52758ac4a137b8725c"}
+[23:17:18.803] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_START_ACK  | from=LOBBY seq=0 ack=0 flags=- | {"participants_hash":"f2c346269924d468c254f820c0dbec5eaa380e8e3009f1071473ae390ca46451","lobby_peer_id":"6d5a889157cb7aee7469f248a61639c6"}
+[23:17:18.803] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_START_ACK  | from=LOBBY seq=0 ack=0 flags=- | {"participants_hash":"f2c346269924d468c254f820c0dbec5eaa380e8e3009f1071473ae390ca46451","lobby_peer_id":"3986d25491971f52758ac4a137b8725c"}
+[23:17:18.803] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_START_ACK  | from=LOBBY seq=0 ack=0 flags=- | {"participants_hash":"f2c346269924d468c254f820c0dbec5eaa380e8e3009f1071473ae390ca46451","lobby_peer_id":"6d5a889157cb7aee7469f248a61639c6"}
+[23:17:18.803] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"6d5a889157cb7aee7469f248a61639c6","display_name":"Rain1","host":"172.30.0.109","port":52013,"ready":true}
+[23:17:18.803] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"3986d25491971f52758ac4a137b8725c","display_name":"Rain","host":"172.30.0.109","port":52015,"ready":true}
+[23:17:20.837] [Rain2] SEND -> 255.255.255.255:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"8bb0c8796ef8c615141d8c9882d9463e","display_name":"Rain2","host":"172.30.0.109","port":52011,"ready":true}
+[23:17:20.838] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"3986d25491971f52758ac4a137b8725c","display_name":"Rain","host":"172.30.0.109","port":52015,"ready":true}
+[23:17:20.838] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"6d5a889157cb7aee7469f248a61639c6","display_name":"Rain1","host":"172.30.0.109","port":52013,"ready":true}
+[23:17:22.877] [Rain2] SEND -> 255.255.255.255:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"8bb0c8796ef8c615141d8c9882d9463e","display_name":"Rain2","host":"172.30.0.109","port":52011,"ready":true}
+[23:17:22.878] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"6d5a889157cb7aee7469f248a61639c6","display_name":"Rain1","host":"172.30.0.109","port":52013,"ready":true}
+[23:17:22.878] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"3986d25491971f52758ac4a137b8725c","display_name":"Rain","host":"172.30.0.109","port":52015,"ready":true}
+[23:17:24.915] [Rain2] SEND -> 255.255.255.255:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"8bb0c8796ef8c615141d8c9882d9463e","display_name":"Rain2","host":"172.30.0.109","port":52011,"ready":true}
+[23:17:24.916] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"3986d25491971f52758ac4a137b8725c","display_name":"Rain","host":"172.30.0.109","port":52015,"ready":true}
+[23:17:24.917] [Rain2] RECV <- 172.30.0.109:7777 | LOBBY_PRESENCE   | from=LOBBY seq=0 ack=0 flags=- | {"lobby_peer_id":"6d5a889157cb7aee7469f248a61639c6","display_name":"Rain1","host":"172.30.0.109","port":52013,"ready":true}
+[23:17:57.037] [Rain2] RECV <- 172.30.0.109:52015 (peer 1) | HELLO            | from=P1 seq=1 ack=0 flags=- | {}
+[23:17:57.037] [Rain2] RECV <- 172.30.0.109:52015 (peer 1) | HELLO            | from=P1 seq=1 ack=0 flags=RTX | {}
+[23:17:57.037] [Rain2] SEND -> 172.30.0.109:52015 (peer 1) | BARE_ACK         | from=P3 seq=0 ack=1 flags=ACK |
+[23:17:57.038] [Rain2] SEND -> 172.30.0.109:52015 (peer 1) | HELLO_ACK        | from=P3 seq=1 ack=1 flags=ACK | {}
+[23:17:57.038] [Rain2] RECV <- 172.30.0.109:52015 (peer 1) | HELLO            | from=P1 seq=1 ack=0 flags=RTX | {}
+[23:17:57.038] [Rain2] SEND -> 172.30.0.109:52015 (peer 1) | BARE_ACK         | from=P3 seq=0 ack=1 flags=ACK |
+[23:17:57.038] [Rain2] RECV <- 172.30.0.109:52013 (peer 2) | HELLO            | from=P2 seq=1 ack=0 flags=- | {}
+[23:17:57.038] [Rain2] RECV <- 172.30.0.109:52013 (peer 2) | HELLO            | from=P2 seq=1 ack=0 flags=RTX | {}
+[23:17:57.038] [Rain2] SEND -> 172.30.0.109:52013 (peer 2) | BARE_ACK         | from=P3 seq=0 ack=1 flags=ACK |
+[23:17:57.039] [Rain2] SEND -> 172.30.0.109:52015 (peer 1) | HELLO            | from=P3 seq=2 ack=1 flags=ACK | {}
+[23:17:57.039] [Rain2] SEND -> 172.30.0.109:52013 (peer 2) | HELLO            | from=P3 seq=1 ack=1 flags=ACK | {}
+[23:17:57.039] [Rain2] RECV <- 172.30.0.109:52015 (peer 1) | HELLO            | from=P1 seq=1 ack=0 flags=RTX | {}
+[23:17:57.039] [Rain2] SEND -> 172.30.0.109:52015 (peer 1) | BARE_ACK         | from=P3 seq=0 ack=1 flags=ACK |
+[23:17:57.039] [Rain2] SEND -> 172.30.0.109:52013 (peer 2) | HELLO_ACK        | from=P3 seq=2 ack=1 flags=ACK | {}
+[23:17:57.039] [Rain2] RECV <- 172.30.0.109:52013 (peer 2) | HELLO            | from=P2 seq=1 ack=0 flags=RTX | {}
+[23:17:57.039] [Rain2] SEND -> 172.30.0.109:52013 (peer 2) | BARE_ACK         | from=P3 seq=0 ack=1 flags=ACK |
+[23:17:57.039] [Rain2] RECV <- 172.30.0.109:52015 (peer 1) | PING             | from=P1 seq=0 ack=0 flags=- | {"sent_at_ms":1796570277039}
+[23:17:57.039] [Rain2] SEND -> 172.30.0.109:52015 (peer 1) | PONG             | from=P3 seq=0 ack=0 flags=- | {"echo_sent_at_ms":1796570277039}
+[23:17:57.039] [Rain2] RECV <- 172.30.0.109:52013 (peer 2) | HELLO_ACK        | from=P2 seq=2 ack=1 flags=ACK | {}
+[23:17:57.040] [Rain2] RECV <- 172.30.0.109:52015 (peer 1) | HELLO_ACK        | from=P1 seq=2 ack=2 flags=ACK | {}
+[23:17:57.040] [Rain2] RECV <- 172.30.0.109:52013 (peer 2) | PING             | from=P2 seq=0 ack=0 flags=- | {"sent_at_ms":1796570277040}
+[23:17:57.040] [Rain2] SEND -> 172.30.0.109:52013 (peer 2) | PONG             | from=P3 seq=0 ack=0 flags=- | {"echo_sent_at_ms":1796570277040}
+[23:17:57.040] [Rain2] ** HELLO barrier done: live=[1, 2] dropped=[]
+[23:17:57.040] [Rain2] SEND -> 172.30.0.109:52015 (peer 1) | PING             | from=P3 seq=0 ack=0 flags=- | {"sent_at_ms":1796570277040}
+[23:17:57.040] [Rain2] SEND -> 172.30.0.109:52013 (peer 2) | PING             | from=P3 seq=0 ack=0 flags=- | {"sent_at_ms":1796570277041}
+[23:17:57.040] [Rain2] RECV <- 172.30.0.109:52013 (peer 2) | PONG             | from=P2 seq=0 ack=0 flags=- | {"echo_sent_at_ms":1796570277041}
+[23:17:57.041] [Rain2] RECV <- 172.30.0.109:52015 (peer 1) | SEED_COMMIT      | from=P1 seq=3 ack=2 flags=ACK | {"commitment":"6f649a41e44e6007dd8aeaae9132a7c36c449a3493e6b8bc177be2dd71147ed7"}
+[23:17:57.041] [Rain2] RECV <- 172.30.0.109:52015 (peer 1) | PONG             | from=P1 seq=0 ack=0 flags=- | {"echo_sent_at_ms":1796570277040}
+[23:17:57.041] [Rain2] ** initial RTT (ms): {1: 1.4, 2: 0.3}
+[23:17:57.042] [Rain2] SEND -> 172.30.0.109:52015 (peer 1) | SEED_COMMIT      | from=P3 seq=3 ack=3 flags=ACK | {"commitment":"431bd2542ca75a19b3bb456f6989785f6d8ec6cdc119f08417636ec5bb59fb0c"}
+[23:17:57.042] [Rain2] SEND -> 172.30.0.109:52013 (peer 2) | SEED_COMMIT      | from=P3 seq=3 ack=2 flags=ACK | {"commitment":"431bd2542ca75a19b3bb456f6989785f6d8ec6cdc119f08417636ec5bb59fb0c"}
+[23:17:57.042] [Rain2] RECV <- 172.30.0.109:52013 (peer 2) | SEED_COMMIT      | from=P2 seq=3 ack=2 flags=ACK | {"commitment":"3a7292337973211a968b5baa5316b833f2f878558f192baa33cb0b923dd46d64"}
+[23:17:57.042] [Rain2] SEND -> 172.30.0.109:52015 (peer 1) | SEED_REVEAL      | from=P3 seq=4 ack=3 flags=ACK | {"nonce":"e575d0af1ae6534cca82e409de0d8549f1e7f5360073182de5016d9b32e0c2d7"}
+[23:17:57.042] [Rain2] SEND -> 172.30.0.109:52013 (peer 2) | SEED_REVEAL      | from=P3 seq=4 ack=3 flags=ACK | {"nonce":"e575d0af1ae6534cca82e409de0d8549f1e7f5360073182de5016d9b32e0c2d7"}
+[23:17:57.042] [Rain2] RECV <- 172.30.0.109:52013 (peer 2) | SEED_REVEAL      | from=P2 seq=4 ack=3 flags=ACK | {"nonce":"e8996f817b36dc59dc6d111fe2683bf663efe6651d3d3c42c9a6917d60eedf9f"}
+[23:17:57.042] [Rain2] RECV <- 172.30.0.109:52015 (peer 1) | SEED_REVEAL      | from=P1 seq=4 ack=3 flags=ACK | {"nonce":"a8683293b80b7bed7a1cead145a8ed106ccab01521a06219453a53a88af9fa30"}
+[23:17:57.044] [Rain2] ** seed ok; ring=[1, 2, 3]; my seat=2, wonder=Rhodos A
+[23:17:57.044] [Rain2] SEND -> 172.30.0.109:52015 (peer 1) | RING_CONFIRM     | from=P3 seq=5 ack=4 flags=ACK | {"seat":2,"wonder_board":"Rhodos","wonder_side":"A"}
+[23:17:57.044] [Rain2] SEND -> 172.30.0.109:52013 (peer 2) | RING_CONFIRM     | from=P3 seq=5 ack=4 flags=ACK | {"seat":2,"wonder_board":"Rhodos","wonder_side":"A"}
+[23:17:57.044] [Rain2] RECV <- 172.30.0.109:52013 (peer 2) | RING_CONFIRM     | from=P2 seq=5 ack=4 flags=ACK | {"seat":1,"wonder_board":"Halikarnassus","wonder_side":"B"}
+[23:17:57.044] [Rain2] RECV <- 172.30.0.109:52015 (peer 1) | RING_CONFIRM     | from=P1 seq=5 ack=4 flags=ACK | {"seat":0,"wonder_board":"Babylon","wonder_side":"B"}
+[23:17:57.044] [Rain2] ** setup complete: 3 players, Age I dealt
+[23:17:57.100] [Rain2] RECV <- 172.30.0.109:52015 (peer 1) | BARE_ACK         | from=P1 seq=0 ack=5 flags=ACK |
+[23:17:57.100] [Rain2] RECV <- 172.30.0.109:52013 (peer 2) | BARE_ACK         | from=P2 seq=0 ack=5 flags=ACK |
+[23:17:57.100] [Rain2] SEND -> 172.30.0.109:52015 (peer 1) | BARE_ACK         | from=P3 seq=0 ack=5 flags=ACK |
+[23:17:57.101] [Rain2] SEND -> 172.30.0.109:52013 (peer 2) | BARE_ACK         | from=P3 seq=0 ack=5 flags=ACK |
+[23:18:05.067] [Rain2] RECV <- 172.30.0.109:52015 (peer 1) | PING             | from=P1 seq=0 ack=0 flags=- | {"sent_at_ms":1796570285068}
+[23:18:05.067] [Rain2] SEND -> 172.30.0.109:52015 (peer 1) | PONG             | from=P3 seq=0 ack=0 flags=- | {"echo_sent_at_ms":1796570285068}
+[23:18:05.579] [Rain2] ** consensus: I am quitting
+[23:18:05.579] [Rain2] SEND -> 172.30.0.109:52015 (peer 1) | DISCONNECT       | from=P3 seq=0 ack=0 flags=- | {"reason":"USER_QUIT"}
+[23:18:05.579] [Rain2] SEND -> 172.30.0.109:52013 (peer 2) | DISCONNECT       | from=P3 seq=0 ack=0 flags=- | {"reason":"USER_QUIT"}

@@ -266,6 +266,10 @@ def auto_chooser(view):
     return cheapest.name, "DISCARD"
 
 
+class QuitGame(Exception):
+    """Raised by a chooser when the player types 'quit' at the prompt."""
+
+
 def prompt_chooser(view):
     # Terminal chooser (full board / trading / war screens live in ui.py)
     if view.setup is not None:
@@ -293,7 +297,9 @@ def _basic_prompt(view):
             "-" if o["WONDER_STAGE"] is None else "%dc" % o["WONDER_STAGE"].coins))
     while True:
         try:
-            line = input("choose <index> <B|W|D>: ")
+            line = input("choose <index> <B|W|D> (or 'quit'): ")
+            if line.strip().lower() == "quit":
+                raise QuitGame()
             if _chat_line(line):
                 continue
             idx, act = line.split()
@@ -491,6 +497,8 @@ class DraftEngine:
         card_name = action = None
         try:
             card_name, action = self.chooser(view)
+        except QuitGame:
+            raise
         except Exception:
             traceback.print_exc()
         opts = view.options.get(card_name)
