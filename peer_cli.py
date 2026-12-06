@@ -66,7 +66,7 @@ def main():
             except EOFError:
                 pass
             lobby.set_ready()
-            print("  you are ready; waiting for the others...")
+            print("You are ready; waiting for the others...")
         threading.Thread(target=ask_ready, daemon=True).start()
     try:
         manifest = lobby.run()
