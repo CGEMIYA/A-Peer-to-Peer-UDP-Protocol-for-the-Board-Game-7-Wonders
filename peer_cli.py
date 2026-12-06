@@ -10,11 +10,12 @@ After setup the game starts by itself (3 Ages, scoring, winner); --auto lets the
 """
 import argparse
 import sys
+import threading
 import time
 
 from consensus import ConsensusManager
 from draft import auto_chooser, prompt_chooser
-from game_flow import is_ready_message, play_game, ready
+from game_flow import is_ready_message, play_game
 from game_session import GameSession
 from lobby import Lobby
 from logger import VerboseLog
@@ -53,7 +54,20 @@ def main():
     port = sock.getsockname()[1]
     log.event("game socket on %s:%d (verbose=%s)" % (host, port, args.verbose))
 
-    lobby = Lobby(args.room, args.name, host, port, log, args.lobby_port, args.broadcast, args.loss)
+    lobby = Lobby(args.room, args.name, host, port, log, args.lobby_port, args.broadcast, args.loss,
+                  timers={"timeout": 900.0}, require_ready=True)
+    if args.auto:
+        lobby.set_ready()
+    else:
+        def ask_ready():
+            try:
+                input("In the lobby: waiting for players to join. Press Enter when YOU are ready "
+                      "(game starts when everyone, is ready)...\n")
+            except EOFError:
+                pass
+            lobby.set_ready()
+            print("  you are ready; waiting for the others...")
+        threading.Thread(target=ask_ready, daemon=True).start()
     try:
         manifest = lobby.run()
     except KeyboardInterrupt:
@@ -107,15 +121,6 @@ def main():
     consensus.set_ring({pid: seat for seat, pid in enumerate(session.setup.ring)})
 
     if not args.no_play:
-        if not args.auto:
-            try:
-                input("\nPress Enter when you are ready to start (the game begins when everyone is ready)... ")
-            except EOFError:
-                pass
-        if not ready(mesh, names):
-            log.event("not enough players left -> session aborts")
-            mesh.close()
-            return 1
         timers = {"turn": args.turn_timeout or (T_TURN_TIMEOUT if args.auto else 60.0)}
         play_game(session, consensus, auto_chooser if args.auto else prompt_chooser,
                   timers, names, show_turns=True)

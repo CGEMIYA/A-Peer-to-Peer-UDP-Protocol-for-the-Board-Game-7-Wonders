@@ -51,13 +51,15 @@ def derive_manifest(session_id, my_lobby_id, entries):
 class Lobby:
     def __init__(self, room_code, display_name, game_host, game_port, log,
                  lobby_port=LOBBY_PORT, broadcast_addr="255.255.255.255",
-                 loss=0.0, timers=None):
+                 loss=0.0, timers=None, require_ready=False):
         t = timers or {}
         self.t_announce = t.get("announce", T_LOBBY_ANNOUNCE_INTERVAL)
         self.t_stale = t.get("stale", T_LOBBY_STALE)
         self.t_quiet = t.get("quiet", T_LOBBY_QUIET)
         self.t_timeout = t.get("timeout", T_LOBBY_TIMEOUT)
         self.linger = t.get("linger", LINGER_SECONDS)
+        self.require_ready = require_ready   # wait for every member to press ready before voting
+        self.ready = threading.Event()
         self.session_id = lobby_id(room_code)
         self.my_id = new_lobby_peer_id()
         self.log = log
@@ -68,7 +70,7 @@ class Lobby:
         self.state = SEARCHING
         self.reason = ""
         self.roster = {self.my_id: {"display_name": display_name, "host": game_host,
-                                    "port": game_port, "last_seen": None}}
+                                    "port": game_port, "last_seen": None, "ready": False}}
         self._changed = 0.0
         self._proposal = None
         self._last_vote = 0.0
@@ -94,12 +96,23 @@ class Lobby:
         me = self.roster[self.my_id]
         self._send(MsgType.LOBBY_PRESENCE, {
             "lobby_peer_id": self.my_id, "display_name": me["display_name"],
-            "host": me["host"], "port": me["port"]})
+            "host": me["host"], "port": me["port"], "ready": self.ready.is_set()})
 
     def leave(self):
         """Broadcast LOBBY_LEAVE once (best-effort)."""
         if self.sock:
             self._send(MsgType.LOBBY_LEAVE, {"lobby_peer_id": self.my_id})
+
+    def set_ready(self):
+        #The lobby keeps admitting players until everyone is ready.
+        self.ready.set()
+        self.roster[self.my_id]["ready"] = True
+        self._changed = time.monotonic()
+        if self.sock:
+            self._presence()
+
+    def not_ready(self):
+        return [k for k, e in self.roster.items() if not e.get("ready")]
 
     def cancel(self):
         self._cancel.set()
@@ -163,6 +176,8 @@ class Lobby:
         if self._forced_deadline is None:
             if now - t0 >= self.t_timeout:
                 parts = sorted(self.roster)
+                if self.require_ready and self.not_ready() and len(parts) >= MIN_PLAYERS:
+                    return False
                 if MIN_PLAYERS <= len(parts) <= MAX_PLAYERS:
                     self.log.event("lobby: T_LOBBY_TIMEOUT - forcing final START_VOTE")
                     self._propose(parts, now)
@@ -192,6 +207,8 @@ class Lobby:
         if (self._proposal is not None and now - self._last_vote >= self.t_quiet
                 and (self._forced_deadline is not None or parts == self._proposal)):
             self._propose(self._proposal, now)
+            return
+        if self.require_ready and self.not_ready():
             return
         if (MIN_PLAYERS <= len(parts) <= MAX_PLAYERS and now - self._changed >= self.t_quiet
                 and parts != self._proposal):
@@ -266,13 +283,17 @@ class Lobby:
         if self._final is not None:
             return
         lid = p["lobby_peer_id"]
-        new = {"display_name": p["display_name"], "host": p["host"], "port": int(p["port"])}
+        new = {"display_name": p["display_name"], "host": p["host"], "port": int(p["port"]),
+               "ready": bool(p.get("ready", False))}
         old = self.roster.get(lid)
         if old is None or any(old[k] != new[k] for k in new):
             self._changed = now
             if old is None:
                 self.log.event("lobby: peer %s... (%s) joined; roster size %d"
                                % (lid[:8], new["display_name"], len(self.roster) + 1))
+            elif old["ready"] != new["ready"]:
+                self.log.event("lobby: %s is %s" % (new["display_name"],
+                                                    "ready" if new["ready"] else "not ready"))
         new["last_seen"] = now
         self.roster[lid] = new
 
