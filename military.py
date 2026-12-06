@@ -1,30 +1,8 @@
-from scoring import resolve_neighbors
+from game_setup import resolve_neighbors
 
 # Points for WINNING a battle, by Age. Losing is always -1.
 WIN_POINTS = {1: 1, 2: 3, 3: 5}
 LOSS_POINTS = -1
-
-
-# ==========================================================================
-# STEP 1: COUNT SHIELDS
-# ==========================================================================
-def count_shields(p):
-    total = 0
-
-    # Shields printed on built cards.
-    for card in p.built:
-        for effect in card.effects:
-            if effect["kind"] == "shields":        
-                total = total + effect["amount"]      
-
-    # Shields printed on built wonder stages.
-    for stage in p.get_built_stages():
-        for effect in stage.effects:
-            if effect["kind"] == "shields":        
-                total = total + effect["amount"]   
-
-    return total
-
 
 
 def battle_points(my_shields, other_shields, age):
@@ -39,7 +17,7 @@ def resolve_military(players, ring_seats, age, disconnected=[]):
     shields = {}
     for seat in ring_seats:
         if seat not in disconnected:
-            shields[seat] = count_shields(players[seat])
+            shields[seat] = players[seat].shields
 
     results = {}
     for seat in ring_seats:
@@ -84,7 +62,7 @@ def apply_military_results(players, results):
 
 def build_age_end(p, age):
     """The contents of MY AGE_END message: {"age": 1, "shields": 3}."""
-    return {"age": age, "shields": count_shields(p)}
+    return {"age": age, "shields": p.shields}
 
 
 def verify_age_end(received, my_computed_shields, expected_age):

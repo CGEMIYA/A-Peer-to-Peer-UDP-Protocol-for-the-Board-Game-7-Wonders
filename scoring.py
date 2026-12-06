@@ -1,42 +1,7 @@
-SCIENCE_SYMBOLS = ["TABLET", "COMPASS", "GEAR"]
+from game_setup import resolve_neighbors  # noqa: F401  (also used by military.py)
 
 CATEGORIES = ["military", "treasury", "wonder", "civilian",
               "scientific", "commercial", "guilds"]
-
-class PlayerState:
-    def __init__(self, seat, coins=0, built=None, wonder=None,
-                 stages_built=0, military_vp=0, defeat_tokens=0):
-        self.seat = seat                      # their seat number in the ring
-        self.coins = coins                    # coins left at the end
-        if built is None:
-            built = []
-        self.built = built                    # list of cards they built
-        self.wonder = wonder                  # their wonder board (or None)
-        self.stages_built = stages_built      # how many wonder stages are done
-        self.military_vp = military_vp        # total of war tokens (+1/+3/+5/-1)
-        self.defeat_tokens = defeat_tokens    # how many -1 tokens they have
-
-    def get_built_stages(self):
-        if self.wonder is None:
-            return []
-        return list(self.wonder.stages[0:self.stages_built])
-
-
-def resolve_neighbors(seat, ring_seats, disconnected=[]):
-    live = []
-    for s in sorted(ring_seats):
-        if s == seat or s not in disconnected:
-            live.append(s)
-
-    # Step 2: if I am alone, I have no neighbors.
-    if len(live) < 2:
-        return None, None
-
-    my_position = live.index(seat)
-    left = live[(my_position - 1) % len(live)]
-    right = live[(my_position + 1) % len(live)]
-    return left, right
-
 
 
 def fixed_vp(thing):

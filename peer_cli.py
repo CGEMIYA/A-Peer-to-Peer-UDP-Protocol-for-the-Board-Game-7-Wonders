@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Run one 7WD peer: lobby -> HELLO barrier -> small REPL (networking test harness).
+"""Run one 7WD peer: lobby -> HELLO barrier -> seed ceremony / deal -> small REPL.
 
     python peer_cli.py --room cs-netwk-w3 --name Alice --verbose
     python peer_cli.py --room cs-netwk-w3 --name Bob --verbose --loss 0.2   # demo retransmits
 
-REPL commands: peers | stats | ping <peer_id> | verbose on|off | gm <text> | dm <peer_id> <text>
+REPL commands: peers | stats | ring | hand | log | ping <peer_id> | verbose on|off | gm <text> | dm <peer_id> <text>
                | sleep <sec> | quit
-(gm/dm just exercise the reliable channels; game logic is other members' modules.)
+(the draft turns themselves are Member 3's engine, not wired in here yet.)
 """
 import argparse
 import sys
 import time
 
+from game_session import GameSession
 from lobby import Lobby
 from logger import VerboseLog
 from mesh import Mesh
@@ -69,35 +70,58 @@ def main():
     rtts = mesh.measure_rtt()           # PING/PONG round: seeds each channel's RTO
     log.event("initial RTT (ms): %s" % {p: round(r * 1000, 2) for p, r in rtts.items()})
 
+    session = GameSession(mesh, manifest, log)      # seed ceremony, ring, deal, public log
+    if not session.run_setup():
+        log.event("game setup failed -> session aborts")
+        mesh.close()
+        return 1
+    me = session.players[manifest.my_peer_id]
+    print("  seat %d, wonder %s (side %s), %d coins, Age I hand: %s" % (
+        me.seat, me.wonder_name, me.wonder_side, me.coins, [c.name for c in me.hand]))
+
     try:
         for line in sys.stdin:
             parts = line.strip().split(" ", 2)
             cmd = parts[0].lower() if parts and parts[0] else ""
-            if cmd == "quit":
-                break
-            elif cmd == "peers":
-                for p, i in manifest.peers.items():
-                    print("  P%d %-10s %s:%d %s" % (p, i.display_name, i.host, i.port,
-                          "(me)" if p == manifest.my_peer_id else
-                          ("live" if p in mesh.live_peers() else "dropped")))
-            elif cmd == "stats":
-                for s in mesh.channel_stats().values():
-                    print("  ", s)
-            elif cmd == "ping" and len(parts) > 1:
-                pid = int(parts[1])
-                ok = mesh.ping_and_wait(pid, 2.0)
-                print("  PONG from P%d, rtt=%s ms" % (pid, round(mesh.rtt[pid] * 1000, 2))
-                      if ok else "  no PONG from P%d within 2s" % pid)
-            elif cmd == "verbose" and len(parts) > 1:
-                log.set(parts[1].lower() == "on")
-            elif cmd == "gm" and len(parts) > 1:
-                mesh.broadcast(MsgType.GROUP_MESSAGE, {"text": line.strip()[3:]})
-            elif cmd == "dm" and len(parts) > 2:
-                mesh.send(int(parts[1]), MsgType.DIRECT_MESSAGE, {"text": parts[2]})
-            elif cmd == "sleep" and len(parts) > 1:
-                time.sleep(float(parts[1]))
-            elif cmd:
-                print("commands: peers | stats | verbose on|off | gm <text> | dm <id> <text> | quit")
+            match cmd:
+                case "quit":
+                    break
+                case "peers":
+                    for p, i in manifest.peers.items():
+                        print("  P%d %-10s %s:%d %s" % (p, i.display_name, i.host, i.port,
+                              "(me)" if p == manifest.my_peer_id else
+                              ("live" if p in mesh.live_peers() else "dropped")))
+                case "stats":
+                    for s in mesh.channel_stats().values():
+                        print("  ", s)
+                case "ping" if len(parts) > 1:
+                    pid = int(parts[1])
+                    ok = mesh.ping_and_wait(pid, 2.0)
+                    print("  PONG from P%d, rtt=%s ms" % (pid, round(mesh.rtt[pid] * 1000, 2))
+                          if ok else "  no PONG from P%d within 2s" % pid)
+                case "ring":
+                    for seat, pid in enumerate(session.setup.ring):
+                        w = session.setup.wonders[seat]
+                        print("  seat %d: P%d %-10s %s (side %s)" % (
+                            seat, pid, names.get(pid), w.name, w.side))
+                case "hand":
+                    print("  ", [c.name for c in me.hand])
+                case "log":
+                    for e in session.public_log.entries():
+                        print("  ", e)
+                    print("   digest", session.public_log.digest())
+                case "verbose" if len(parts) > 1:
+                    log.set(parts[1].lower() == "on")
+                case "gm" if len(parts) > 1:
+                    mesh.broadcast(MsgType.GROUP_MESSAGE, {"text": line.strip()[3:]})
+                case "dm" if len(parts) > 2:
+                    mesh.send(int(parts[1]), MsgType.DIRECT_MESSAGE, {"text": parts[2]})
+                case "sleep" if len(parts) > 1:
+                    time.sleep(float(parts[1]))
+                case "":
+                    pass
+                case _:
+                    print("commands: peers | stats | ring | hand | log | ping <id> | verbose on|off | gm <text> | dm <id> <text> | quit")
     except KeyboardInterrupt:
         pass
     time.sleep(0.3)

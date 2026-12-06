@@ -1,8 +1,11 @@
 """
 Per-player state tracking.
 
-Every peer keeps one PlayerState for itself and one for each other peer; the
-others are rebuilt from the public ACTION_ANNOUNCE log 
+Every peer keeps one PlayerState for itself and one for each other peer
+the others are rebuilt from the public ACTION_ANNOUNCE log
+
+military.py and scoring.py use this class directly
+Military tokens are applied by military.apply_military_results
 """
 
 from collections import Counter
@@ -40,10 +43,6 @@ class PlayerState:
         return list(self.wonder.stages[: self.stages_built])
 
     @property
-    def built_stages(self) -> list:
-        return self.get_built_stages()
-
-    @property
     def next_stage(self):
         # The next buildable Stage, or None if the board is complete.
         if self.stages_built >= len(self.wonder.stages):
@@ -66,7 +65,7 @@ class PlayerState:
         # Total military shields from red cards and wonder stages.
         total = 0
         effects = [e for c in self.built for e in c.effects]
-        effects += [e for s in self.built_stages for e in s.effects]
+        effects += [e for s in self.get_built_stages() for e in s.effects]
         for e in effects:
             if e["kind"] == "shields":
                 total += e["amount"]
@@ -82,29 +81,13 @@ class PlayerState:
         fixed = Counter({self.wonder.starting_resource: 1})
         choices = []
         effects = [e for c in self.built for e in c.effects]
-        effects += [e for s in self.built_stages for e in s.effects]
+        effects += [e for s in self.get_built_stages() for e in s.effects]
         for e in effects:
             if e["kind"] == "produce":
                 fixed.update(e["resources"])
             elif e["kind"] == "produce_choice":
                 choices.append((e["options"], e["sellable"]))
         return fixed, choices
-
-    @property
-    def science_symbols(self) -> Counter:
-        # Fixed science symbols
-        out = Counter()
-        for c in self.built:
-            for e in c.effects:
-                if e["kind"] == "science":
-                    out[e["symbol"]] += 1
-        return out
-
-    @property
-    def science_wildcards(self) -> int:
-        n = sum(1 for c in self.built for e in c.effects if e["kind"] == "science_any")
-        n += sum(1 for s in self.built_stages for e in s.effects if e["kind"] == "science_any")
-        return n
 
     # ---- mutation ----
     def gain_coins(self, n: int) -> None:
@@ -138,21 +121,9 @@ class PlayerState:
     def discard_for_coins(self) -> None:
         self.gain_coins(DISCARD_COINS)
 
-    def add_military_token(self, value: int) -> None:
-        # Record one war token. 
-        # (military.apply_military_results does the same thing by updating military_vp / defeat_tokens directly.)
-        # so might change later
-        self.military_vp += value
-        if value < 0:
-            self.defeat_tokens += 1
-
-    @property
-    def military_score(self) -> int:
-        return self.military_vp
-
     # ---- public view ----
     def public_view(self) -> dict:
-        # Everything other peers may know (hand excluded)."""
+        # Everything other peers may know (hand excluded)
         return {
             "peer_id": self.peer_id,
             "seat": self.seat,
