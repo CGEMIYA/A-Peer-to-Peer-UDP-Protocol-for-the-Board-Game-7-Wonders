@@ -65,14 +65,14 @@ def main():
                   "  Press Enter when YOU are ready (game starts when ALL players in the lobby are ready)\n"
                   "  Type 'quit' to leave the lobby.")
             while lobby.state == SEARCHING:
-                try:       # poll stdin so this thread stops reading once the lobby closes
+                try:
                     if not select.select([sys.stdin], [], [], 0.5)[0]:
                         continue
-                except (OSError, ValueError):      # e.g. Windows: fall back to blocking read
+                except (OSError, ValueError):
                     pass
                 line = sys.stdin.readline()
                 if not line or lobby.state != SEARCHING:   # EOF, or lobby closed while we blocked:
-                    return                                 # this line belongs to the game, drop it
+                    return
                 if line.strip().lower() in ("quit", "q", "exit"):
                     print("  leaving the lobby...")
                     lobby.cancel()
