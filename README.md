@@ -55,7 +55,7 @@ A decentralized, peer-to-peer Python implementation of the board game **7 Wonder
 | Message serialisation/deserialisation (all message types) | ✅ | | | |
 | Verbose mode (message logging, toggle on/off) | ✅ | | | |
 | Testing & interoperability | | | | ✅ |
-| README / documentation / AI disclosure | | | | ✅ |
+| README / documentation / AI disclosure |✅ | | |  |
 
 ---
 
